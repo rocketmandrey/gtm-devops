@@ -1,0 +1,5 @@
+requests>=2.31
+PyYAML>=6.0
+# optional extras:
+#   gspread>=6.0            # Google Sheets sink
+#   anthropic>=0.40         # LLM headline extraction for news funding feeds

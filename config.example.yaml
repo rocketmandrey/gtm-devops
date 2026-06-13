@@ -1,0 +1,36 @@
+# Copy to config.yaml and edit. Secrets come from env vars, not this file.
+
+# SEC requires a descriptive UA with real contact info — set yours.
+user_agent: "gtm-devops/0.1 (contact: you@example.com)"
+request_timeout: 15
+
+# --- funding ---
+edgar_lookback_days: 7
+min_amount_usd: 1000000        # ignore tiny Form D filings
+news_feeds:
+  # Add funding-news RSS/Atom feeds here, e.g. a TechCrunch funding tag feed.
+  # - "https://techcrunch.com/tag/funding/feed/"
+
+# --- enrichment ---
+# Override ATS board slug when the guess fails: {"Company Name": "their-slug"}
+ats_slugs_hint: {}
+
+# --- audit ---
+pagespeed_api_key: ""          # optional; PSI works keyless at low volume (env: PAGESPEED_API_KEY)
+
+# --- scoring weights (sum ~1.0); hiring is the strongest signal ---
+w_funding: 0.30
+w_hiring: 0.45
+w_issues: 0.25
+hot_threshold: 70
+warm_threshold: 40
+
+# --- alerts (secrets via env) ---
+# TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID / GTM_SHEET_ID / GOOGLE_APPLICATION_CREDENTIALS
+csv_path: "leads.csv"
+
+# --- outreach (used to fill email placeholders) ---
+sender_name: "Andrei"
+sender_company: "Your DevOps Co"
+sender_address: "123 Example St, City, Country"   # required for CAN-SPAM footer
+calendar_link: "https://cal.com/you/30min"

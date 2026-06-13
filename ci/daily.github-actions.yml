@@ -1,0 +1,34 @@
+# TEMPLATE — to activate, copy this file to .github/workflows/daily.yml and push.
+# Pushing under .github/workflows/ needs a token with the `workflow` scope:
+#   gh auth refresh -s workflow
+# Then add the repo secrets referenced below in Settings -> Secrets -> Actions.
+name: daily-leads
+
+# Daily run: pull fresh Form D rounds, enrich, audit, score, push HOT leads to Telegram.
+on:
+  schedule:
+    - cron: "0 13 * * 1-5"   # 13:00 UTC, weekdays
+  workflow_dispatch: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Build config
+        run: cp config.example.yaml config.yaml
+      - name: Run pipeline
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PAGESPEED_API_KEY: ${{ secrets.PAGESPEED_API_KEY }}
+          GTM_USER_AGENT: ${{ secrets.GTM_USER_AGENT }}
+        run: python cli.py run --limit 40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leads
+          path: leads.csv
