@@ -16,6 +16,7 @@ _DIR = os.path.join(os.path.dirname(__file__), "templates")
 _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 SEQUENCE = ["01_first_touch", "02_followup_value", "03_incident_trigger", "04_breakup"]
+_NON_FINDING = ("Recently raised", "Hiring infra")
 
 
 def available_templates() -> list[str]:
@@ -27,11 +28,13 @@ def _context(cfg: Config, lead: Lead, contact: Optional[dict],
     contact = contact or {}
     c, r, a = lead.company, lead.company.round, lead.audit
     tps = lead.talking_points
+    findings = [p for p in tps if not p.startswith(_NON_FINDING)]
     # Audit issue count if we have one; else count "finding-like" talking points.
-    issue_count = (len(a.issues) if a
-                   else len([p for p in tps
-                             if not p.startswith(("Recently raised", "Hiring infra"))]))
+    issue_count = len(a.issues) if a else len(findings)
+    # Opener: the researched line if present, else the top finding.
+    opener = lead.opener or (findings[0] if findings else (tps[0] if tps else ""))
     ctx = {
+        "opener": opener,
         "first_name": contact.get("first_name", "there"),
         "company": c.name,
         "role": (lead.hiring.matched_titles[0] if lead.hiring.matched_titles else "DevOps/SRE"),
@@ -51,6 +54,10 @@ def _context(cfg: Config, lead: Lead, contact: Optional[dict],
 
 def render(cfg: Config, lead: Lead, template: str, contact: Optional[dict] = None,
            incident_summary: str = "") -> str:
+    # Default to the top decision-maker found during enrichment, if any.
+    if contact is None and lead.contacts:
+        c0 = lead.contacts[0]
+        contact = {"first_name": c0.first_name or c0.name or "there"}
     path = os.path.join(_DIR, f"{template}.md")
     with open(path, "r", encoding="utf-8") as fh:
         body = fh.read()

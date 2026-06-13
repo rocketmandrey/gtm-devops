@@ -50,6 +50,9 @@ python cli.py hiring "Vercel" --domain vercel.com
 # full pipeline -> leads.csv (+ Telegram HOT alerts if configured)
 python cli.py run --limit 25
 
+# ...plus find the decision-maker + mine job descriptions for HOT leads
+python cli.py run --limit 25 --enrich-hot      # contacts need HUNTER_API_KEY (or plug in Clay)
+
 # render a personalized first-touch email
 python cli.py draft --company "Acme" --role "Senior SRE" --round "Series A" \
   --first-name "Sam" \
@@ -62,12 +65,12 @@ python cli.py draft --company "Acme" --role "Senior SRE" --round "Series A" \
 | Path | What |
 |---|---|
 | `gtm/funding/` | SEC EDGAR Form D + news-RSS ingestion |
-| `gtm/enrich/` | domain resolution, tech-stack fingerprint, ATS hiring check |
+| `gtm/enrich/` | domain, tech-stack, ATS hiring, **contacts** (decision-maker) + **deep research** (JD mining) |
 | `gtm/audit/` | passive audit: uptime, SSL, security headers, PageSpeed, status page |
 | `gtm/scoring.py` | weighted score → HOT/WARM/COLD + talking points |
 | `gtm/alerts/` | Telegram alerts + CSV / Google Sheets sink |
 | `gtm/outreach/` | `{{placeholder}}` email templates + renderer |
-| `docs/` | [PRD](docs/PRD.md) · [Funnel](docs/FUNNEL.md) · [Playbook](docs/PLAYBOOK.md) · [Legal](docs/LEGAL.md) |
+| `docs/` | [PRD](docs/PRD.md) · [Strategy Review](docs/STRATEGY_REVIEW.md) · [Funnel](docs/FUNNEL.md) · [Playbook](docs/PLAYBOOK.md) · [Legal](docs/LEGAL.md) |
 | `ci/daily.github-actions.yml` | daily-cron template (copy to `.github/workflows/`) |
 
 ## Configuration
@@ -79,6 +82,8 @@ Non-secret settings live in `config.yaml`. Secrets come from env vars:
 | `GTM_USER_AGENT` | descriptive UA for SEC (required for polite EDGAR access) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | HOT-lead alerts |
 | `PAGESPEED_API_KEY` | higher PageSpeed quota (optional) |
+| `HUNTER_API_KEY` | decision-maker contact lookup (`--enrich-hot`; or plug in Clay/Apollo) |
+| `ANTHROPIC_API_KEY` | optional LLM opener line (`--llm-opener`) |
 | `GTM_SHEET_ID`, `GOOGLE_APPLICATION_CREDENTIALS` | Google Sheets sink (optional) |
 
 ## Cost to run

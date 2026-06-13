@@ -34,8 +34,22 @@ class HiringSignal:
     """Result of checking public ATS boards for infra roles."""
     is_hiring_infra: bool = False
     ats: Optional[str] = None         # "greenhouse" | "lever" | "ashby"
+    slug: Optional[str] = None        # the board slug that resolved (for JD fetch)
     matched_titles: list[str] = field(default_factory=list)
+    total_jobs: int = 0               # all open roles — a rough company-size proxy
     careers_url: Optional[str] = None
+
+
+@dataclass
+class Contact:
+    """A decision-maker found via a data provider (never LinkedIn scraping)."""
+    name: Optional[str] = None
+    first_name: Optional[str] = None
+    title: Optional[str] = None
+    email: Optional[str] = None
+    seniority: Optional[str] = None
+    relevance: int = 0                # 0..100 — fit as the DevOps/SRE buyer
+    source: Optional[str] = None      # "hunter" | "apollo" | "clay" | ...
 
 
 @dataclass
@@ -71,6 +85,9 @@ class Lead:
     score: int = 0
     tier: str = "COLD"                # "HOT" | "WARM" | "COLD"
     talking_points: list[str] = field(default_factory=list)
+    contacts: list = field(default_factory=list)   # list[Contact], top-N HOT only
+    brief: Optional[str] = None       # human-readable research brief (HOT only)
+    opener: Optional[str] = None      # one personalized first line (HOT only)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -92,5 +109,9 @@ class Lead:
             "issues": len(a.issues) if a else 0,
             "score": self.score,
             "tier": self.tier,
+            "contacts": "; ".join(
+                f"{c.first_name or c.name or ''} <{c.email}>".strip()
+                for c in self.contacts if getattr(c, "email", None)),
+            "opener": self.opener or "",
             "talking_points": " | ".join(self.talking_points),
         }

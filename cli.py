@@ -21,7 +21,8 @@ from gtm.enrich import check_hiring
 from gtm.funding.edgar import recent_form_d
 from gtm.models import Company, HiringSignal, Round
 from gtm.outreach import available_templates, render
-from gtm.pipeline import run as run_pipeline
+from gtm.pipeline import enrich_hot_leads, run as run_pipeline
+from gtm.enrich.contacts import find_decision_makers
 from gtm.scoring import build_lead
 
 
@@ -37,13 +38,17 @@ def cmd_run(args):
 
     leads = run_pipeline(cfg, limit=args.limit, with_pagespeed=not args.no_pagespeed,
                          on_progress=progress)
+    if args.enrich_hot:
+        print("enriching HOT leads (contacts + JD research)...", file=sys.stderr)
+        enrich_hot_leads(cfg, leads, use_llm=args.llm_opener)
     path = write_csv(cfg, leads)
     sent = notify_telegram(cfg, leads, only_tier="HOT")
     rows = append_sheet(cfg, leads)
     hot = sum(1 for l in leads if l.tier == "HOT")
     print(f"\n{len(leads)} leads ({hot} HOT) -> {path} | telegram: {sent} | sheet: {rows}")
     for l in leads[:args.limit or 10]:
-        print(f"  {l.score:>3} {l.tier:<4} {l.company.name} ({l.company.domain or '?'})")
+        who = f" | {l.contacts[0].first_name or l.contacts[0].name}" if l.contacts else ""
+        print(f"  {l.score:>3} {l.tier:<4} {l.company.name} ({l.company.domain or '?'}){who}")
 
 
 def cmd_funding(args):
@@ -90,6 +95,15 @@ def cmd_draft(args):
     print(render(cfg, lead, args.template, contact={"first_name": args.first_name}))
 
 
+def cmd_contacts(args):
+    cfg = _cfg(args)
+    people = find_decision_makers(cfg, args.domain, total_jobs=args.total_jobs)
+    if not people:
+        print("(no contacts — set HUNTER_API_KEY, or plug in Clay/Apollo)", file=sys.stderr)
+    for c in people:
+        print(f"{c.relevance:>3}  {c.email or '?':<34}  {c.title or ''}")
+
+
 def cmd_templates(args):
     print("\n".join(available_templates()))
 
@@ -102,6 +116,10 @@ def main(argv=None):
     r = sub.add_parser("run", help="full pipeline -> CSV/Telegram/Sheet")
     r.add_argument("--limit", type=int, default=None)
     r.add_argument("--no-pagespeed", action="store_true")
+    r.add_argument("--enrich-hot", action="store_true",
+                   help="find contacts + JD deep-research for HOT leads")
+    r.add_argument("--llm-opener", action="store_true",
+                   help="use the LLM opener (needs ANTHROPIC_API_KEY)")
     r.set_defaults(func=cmd_run)
 
     f = sub.add_parser("funding", help="list recent Form D rounds")
@@ -128,6 +146,11 @@ def main(argv=None):
     d.add_argument("--points", default=None, help="pipe-separated talking points")
     d.add_argument("--template", default="01_first_touch")
     d.set_defaults(func=cmd_draft)
+
+    k = sub.add_parser("contacts", help="find decision-makers at a domain (needs provider key)")
+    k.add_argument("domain")
+    k.add_argument("--total-jobs", type=int, default=0, help="open-role count (sizes thread)")
+    k.set_defaults(func=cmd_contacts)
 
     t = sub.add_parser("templates", help="list templates")
     t.set_defaults(func=cmd_templates)

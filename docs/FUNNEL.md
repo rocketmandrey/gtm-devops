@@ -30,8 +30,9 @@ asset, and an exit criterion. Keep daily volume low and personalization high.
 | # | Stage | Entry | Asset | Exit |
 |---|---|---|---|---|
 | 0 | Source | Fresh Form D / news round | `Round` record | Domain resolved |
-| 1 | Qualify | Hiring signal + ≥1 audit issue, score ≥70 | `Lead` w/ talking points | Contact found |
-| 2 | First touch | HOT lead + verified contact | `01_first_touch` | Reply or T+3d |
+| 1 | Qualify | Hiring signal + ≥1 audit issue, score ≥70 | `Lead` w/ talking points | HOT |
+| 1b | Enrich (HOT only) | HOT lead | decision-maker contact + JD research brief + opener | Contact found |
+| 2 | First touch | HOT lead + verified contact | `01_first_touch` / `05_post_wave` | Reply or T+3d |
 | 3 | Value follow-up | No reply at T+3d | `02_followup_value` | Reply or T+7d |
 | 4 | Incident trigger | A *real* monitored incident on a warm lead | `03_incident_trigger` | Reply or skip |
 | 5 | Break-up | No reply at T+12d | `04_breakup` | Close lead |

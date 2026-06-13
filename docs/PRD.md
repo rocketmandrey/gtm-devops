@@ -62,7 +62,11 @@ traffic; want a free 30-min teardown?"* Value-forward, not ambulance-chasing.
 |---|---|
 | Founder / SDR (us) | "Give me 10–30 warm, well-researched leads/week I can email today." |
 | Same | "Tell me *why* each lead is worth contacting, in one sentence." |
+| Same | "Tell me *who* to email and give me a personalized opener." |
 | Same | "Ping me when a tracked lead has a real incident so I can follow up." |
+
+**ICP (primary):** post-Series A, ~10–40 engineers, **no platform/SRE team yet** —
+load and budget exist, an in-house SRE doesn't. Tune scoring weights to this segment.
 
 ---
 
@@ -79,7 +83,14 @@ traffic; want a free 30-min teardown?"* Value-forward, not ambulance-chasing.
 - `domain.py`: company name → primary website domain.
 - `stack.py`: passive tech-stack fingerprint from public headers / HTML.
 - `hiring.py`: detect DevOps/SRE/Platform/Infra roles via Greenhouse, Lever, Ashby
-  public board APIs. Returns matched job titles (the strongest signal).
+  public board APIs. Returns matched job titles (the strongest signal) + open-role count.
+
+### 4.2b Contact & deep research (`gtm/enrich`) — HOT leads only (tiered, expensive)
+- `contacts.py`: find the decision-maker via a data **provider** (Hunter shipped;
+  Clay/Apollo pluggable) — never LinkedIn scraping (ToS/ban risk; see LEGAL/STRATEGY).
+  Ranks by title fit and **sizes multi-threading to company size**.
+- `research.py`: mine the matched **job descriptions** (the richest free pain source)
+  into pains, build a personalization brief + one opener line (LLM optional).
 
 ### 4.3 Reliability audit (`gtm/audit`) — passive only
 - `uptime.py`: HTTP status + TTFB + redirect chain.
@@ -154,8 +165,10 @@ near-zero; the only paid pieces are contact enrichment and the email-sending sta
 
 - **Leading:** qualified leads/week, % with ≥3 talking points, reply rate.
 - **Lagging:** meetings booked, pipeline $, closed deals.
-- **Kill criterion (Phase 0):** 10 hand-built leads → 0 replies ⇒ rework the offer
-  before building further.
+- **Kill criterion (Phase 0):** judge on **50–100 sends**, not 10. At a 3% reply rate,
+  0 replies in 10 happens ~74% of the time *with a working offer* — too noisy to
+  decide on. 0/50 (P≈22%) or 0/100 (P≈5%) is a real signal to rework the offer.
+  See [STRATEGY_REVIEW.md](STRATEGY_REVIEW.md) §Defect 1.
 
 ---
 

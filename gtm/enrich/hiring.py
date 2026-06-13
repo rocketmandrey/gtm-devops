@@ -85,11 +85,13 @@ def check_hiring(cfg: Config, name: str, domain: Optional[str] = None) -> Hiring
                 titles = None
             if titles is None:
                 continue
-            matched = [t for t in titles if t and _INFRA_RE.search(t)]
+            matched = [t.strip() for t in titles if t and _INFRA_RE.search(t)]
             return HiringSignal(
                 is_hiring_infra=bool(matched),
                 ats=ats_name,
+                slug=slug,
                 matched_titles=matched,
+                total_jobs=len(titles),
                 careers_url=careers_tpl.format(slug=slug),
             )
     return HiringSignal(is_hiring_infra=False)

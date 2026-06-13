@@ -10,6 +10,8 @@ from typing import Callable, Optional
 from .audit import run_audit
 from .config import Config
 from .enrich import check_hiring, resolve_domain
+from .enrich.contacts import find_decision_makers
+from .enrich.research import research_lead
 from .funding import parse_news_feeds
 from .funding.edgar import recent_form_d, to_companies
 from .models import Company, Lead
@@ -48,6 +50,35 @@ def process_company(cfg: Config, company: Company, with_pagespeed: bool = True) 
             audit = None
 
     return build_lead(cfg, company, hiring, audit)
+
+
+def enrich_hot_lead(cfg: Config, lead: Lead, use_llm: bool = False) -> Lead:
+    """Expensive enrichment for a single HOT lead: contacts + JD deep research.
+
+    Contacts no-op without a provider key; research works from public JD text alone.
+    Never raises — enrichment failure must not drop the lead.
+    """
+    domain = lead.company.domain
+    if not domain:
+        return lead
+    try:
+        lead.contacts = find_decision_makers(cfg, domain, lead.hiring.total_jobs)
+    except Exception:  # noqa: BLE001
+        lead.contacts = []
+    try:
+        lead.brief, lead.opener = research_lead(
+            cfg, lead.company, lead.hiring, lead.audit, use_llm=use_llm)
+    except Exception:  # noqa: BLE001
+        pass
+    return lead
+
+
+def enrich_hot_leads(cfg: Config, leads: list[Lead], use_llm: bool = False) -> list[Lead]:
+    """Run deep enrichment only on HOT leads (tiered — see docs/STRATEGY_REVIEW.md)."""
+    for lead in leads:
+        if lead.tier == "HOT":
+            enrich_hot_lead(cfg, lead, use_llm=use_llm)
+    return leads
 
 
 def run(cfg: Config, limit: Optional[int] = None, with_pagespeed: bool = True,

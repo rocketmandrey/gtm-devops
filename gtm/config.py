@@ -28,6 +28,8 @@ class Config:
     min_amount_usd: float = 1_000_000
     # enrichment
     ats_slugs_hint: dict = field(default_factory=dict)  # {company: slug} overrides
+    hunter_api_key: str = ""           # contact finder (env: HUNTER_API_KEY)
+    anthropic_api_key: str = ""        # optional LLM opener (env: ANTHROPIC_API_KEY)
     # audit
     pagespeed_api_key: str = ""        # optional; PSI works keyless at low volume
     security_headers: list[str] = field(default_factory=lambda: [
@@ -65,6 +67,8 @@ class Config:
         cfg.telegram_bot_token = os.getenv("TELEGRAM_BOT_TOKEN", cfg.telegram_bot_token)
         cfg.telegram_chat_id = os.getenv("TELEGRAM_CHAT_ID", cfg.telegram_chat_id)
         cfg.pagespeed_api_key = os.getenv("PAGESPEED_API_KEY", cfg.pagespeed_api_key)
+        cfg.hunter_api_key = os.getenv("HUNTER_API_KEY", cfg.hunter_api_key)
+        cfg.anthropic_api_key = os.getenv("ANTHROPIC_API_KEY", cfg.anthropic_api_key)
         cfg.sheet_id = os.getenv("GTM_SHEET_ID", cfg.sheet_id)
         if os.getenv("GTM_USER_AGENT"):
             cfg.user_agent = os.environ["GTM_USER_AGENT"]
